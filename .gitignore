@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+*.log
+
+# Database
+data/*.sqlite
+data/*.sqlite-journal
+data/*.db
+
+# Temporary files
+*.tmp
+.temp/
+
+# Claude Code
+.claude/tasks/
+.claude/transcript*.jsonl
+.claude
