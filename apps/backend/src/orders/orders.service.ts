@@ -2,8 +2,10 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PrintService } from '../print/print.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { AddLineDto } from './dto/add-line.dto';
 import { UpdateLineDto } from './dto/update-line.dto';
@@ -12,7 +14,15 @@ import { TransferTableDto } from './dto/transfer-table.dto';
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(OrdersService.name);
+  private readonly autoPrintOnPay: boolean;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly printService: PrintService,
+  ) {
+    this.autoPrintOnPay = process.env.AUTO_PRINT_ON_PAY === 'true';
+  }
 
   /**
    * Génère un numéro de ticket unique au format YYYYMMDD-0001
@@ -384,6 +394,28 @@ export class OrdersService {
         user: true,
       },
     });
+
+    // Auto-print si configuré (best effort - ne bloque pas le paiement)
+    if (this.autoPrintOnPay) {
+      this.logger.log(
+        `Auto-print activé pour order ${orderId}, tentative d'impression...`,
+      );
+      // Exécuter en arrière-plan sans bloquer la réponse
+      this.printService
+        .printTicketBestEffort(orderId)
+        .then((result) => {
+          if (result.success) {
+            this.logger.log(result.message);
+          } else {
+            this.logger.warn(result.message);
+          }
+        })
+        .catch((err) => {
+          this.logger.error(
+            `Erreur inattendue lors de l'auto-print: ${err.message}`,
+          );
+        });
+    }
 
     return updatedOrder;
   }
